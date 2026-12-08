@@ -54,6 +54,10 @@ caddy)
 external | "") export COMPOSE_FILE=docker-compose.yml ;;
 *) die "unknown VAULT_PROXY '$(env_value VAULT_PROXY)' (use traefik, caddy or external)" ;;
 esac
+# MCP_UPSTREAM=gideon:<port> serves MCP with Gideon (see the README).
+if [[ "$(env_value MCP_UPSTREAM)" == gideon:* ]]; then
+    export COMPOSE_PROFILES="${COMPOSE_PROFILES:+$COMPOSE_PROFILES,}gideon"
+fi
 # Escape hatch for tests and unusual setups.
 COMPOSE_FILE="${VAULT_SYNC_COMPOSE_FILE:-$COMPOSE_FILE}"
 

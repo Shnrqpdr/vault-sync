@@ -136,9 +136,10 @@ services:
       GIDEON_PUBLIC_URL: ${MCP_PUBLIC_URL:-https://${VAULT_DOMAIN:-}}
       GIDEON_CACHE_DIR: /cache/gideon
       UV_CACHE_DIR: /cache/uv
-      # Only the proxy reaches this port: trust its X-Forwarded-For, so wrong
-      # passwords are counted per client, not for the proxy as a whole.
-      FORWARDED_ALLOW_IPS: "*"
+      # Trust the proxy's X-Forwarded-For, so wrong passwords are counted per
+      # client. On a network shared with other containers (Traefik), set it to
+      # the proxy's address.
+      FORWARDED_ALLOW_IPS: ${GIDEON_FORWARDED_ALLOW_IPS:-*}
     volumes:
       # Read-only: the mirror is rebuilt from CouchDB, so a write here would
       # never reach your devices.
