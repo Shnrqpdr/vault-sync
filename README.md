@@ -218,8 +218,9 @@ Each result comes in two forms. `content` holds Markdown text for the model, and
 
 [Gideon](https://github.com/Shnrqpdr/gideon) can serve MCP in place of vault-core, with the same search and read features plus its schema tools (overview, lint). It reads the mirror and never writes to it, because the mirror is rebuilt from CouchDB and a write there would never reach your devices. To keep MCP writing, stay on vault-core with `MCP_WRITE=true`.
 
-1. In `.env`, set `MCP_UPSTREAM=gideon:8765` (Caddy). With Traefik, the `gideon` labels take priority by themselves.
-2. Start it: `docker compose --profile proxy --profile gideon up -d` (leave out `--profile proxy` without Caddy).
+1. In `.env`, set `MCP_UPSTREAM=gideon:8765`. Caddy routes MCP by it, and the deploy script then starts the `gideon` profile. With Traefik, the `gideon` labels take priority by themselves.
+2. With Traefik, set `GIDEON_FORWARDED_ALLOW_IPS` to Traefik's address on `TRAEFIK_NETWORK`, so other containers there cannot fake client addresses.
+3. Redeploy, or start it by hand: `docker compose --profile proxy --profile gideon up -d` (leave out `--profile proxy` without Caddy).
 
 It uses the same `MCP_TOKEN` and `MCP_PASSWORD`, so header-based clients keep working; OAuth clients sign in again once. vault-core's MCP stays up but the proxy no longer routes to it. `GIDEON_VERSION` pins the Gideon release. Gideon's schema lives in `.gideon/schema.yaml` inside the vault; LiveSync syncs it only with hidden-file sync on, and without it the schema tools report that the vault has none.
 
