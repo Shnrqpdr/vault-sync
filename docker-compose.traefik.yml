@@ -36,6 +36,20 @@ services:
       - traefik.http.routers.vault-mcp.service=vault-mcp
       - traefik.http.services.vault-mcp.loadbalancer.server.port=8081
 
+  # With `--profile gideon`, Gideon takes the MCP and OAuth paths (higher
+  # priority), and vault-core's MCP is no longer reachable from outside.
+  gideon:
+    networks: [traefik]
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=${TRAEFIK_NETWORK}
+      - traefik.http.routers.vault-gideon.rule=Host(`${VAULT_DOMAIN}`) && (Path(`/mcp`) || PathPrefix(`/oauth/`) || PathPrefix(`/.well-known/oauth-`) || Path(`/authorize`) || Path(`/token`) || Path(`/register`) || Path(`/revoke`))
+      - traefik.http.routers.vault-gideon.priority=200
+      - traefik.http.routers.vault-gideon.entrypoints=${TRAEFIK_ENTRYPOINT}
+      - traefik.http.routers.vault-gideon.tls.certresolver=${TRAEFIK_CERTRESOLVER}
+      - traefik.http.routers.vault-gideon.service=vault-gideon
+      - traefik.http.services.vault-gideon.loadbalancer.server.port=8765
+
 networks:
   traefik:
     name: ${TRAEFIK_NETWORK}

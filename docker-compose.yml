@@ -113,6 +113,39 @@ services:
     # has no authentication and the proxy must never point at it.
     networks: [internal, edge]
 
+  # Gideon (https://github.com/Shnrqpdr/gideon) as the MCP server, read-only on
+  # the mirror. Only starts with `--profile gideon`; point the proxy at it with
+  # MCP_UPSTREAM=gideon:8765 (see the README). It uses the same MCP_TOKEN and
+  # MCP_PASSWORD as vault-core.
+  gideon:
+    image: ghcr.io/astral-sh/uv:python3.12-bookworm-slim
+    profiles: [gideon]
+    restart: unless-stopped
+    depends_on: [vault-core]
+    command:
+      - uvx
+      - gideon-kb==${GIDEON_VERSION:-0.6.0}
+      - serve
+      - --vault
+      - /data/vault
+      - --http
+      - 0.0.0.0:8765
+    environment:
+      GIDEON_TOKEN: ${MCP_TOKEN:-}
+      GIDEON_PASSWORD: ${MCP_PASSWORD:-}
+      GIDEON_PUBLIC_URL: ${MCP_PUBLIC_URL:-https://${VAULT_DOMAIN:-}}
+      GIDEON_CACHE_DIR: /cache/gideon
+      UV_CACHE_DIR: /cache/uv
+      # Only the proxy reaches this port: trust its X-Forwarded-For, so wrong
+      # passwords are counted per client, not for the proxy as a whole.
+      FORWARDED_ALLOW_IPS: "*"
+    volumes:
+      # Read-only: the mirror is rebuilt from CouchDB, so a write here would
+      # never reach your devices.
+      - vault_mirror:/data/vault:ro
+      - gideon_cache:/cache
+    networks: [edge]
+
   # Reverse proxy with automatic HTTPS. Only starts with `--profile proxy`.
   # If something already owns ports 80/443 on the host, skip this and use
   # docker-compose.traefik.yml or your own proxy (see the README).
@@ -124,6 +157,7 @@ services:
     environment:
       VAULT_DOMAIN: ${VAULT_DOMAIN:-}
       ACME_EMAIL: ${ACME_EMAIL:-}
+      MCP_UPSTREAM: ${MCP_UPSTREAM:-vault-core:8081}
     ports:
       - "80:80"
       - "443:443"
@@ -140,6 +174,7 @@ networks:
 volumes:
   couch_data:
   vault_mirror:
+  gideon_cache:
   vault_state:
   caddy_data:
   caddy_config:

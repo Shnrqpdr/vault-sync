@@ -214,6 +214,15 @@ Many clients don't load prompts by themselves, so for writing there is also `MCP
 
 Each result comes in two forms. `content` holds Markdown text for the model, and `structuredContent` holds the same data as JSON, described by the tool's `outputSchema`, for programs and automation. The input schemas use only plain JSON Schema types, so model APIs with a strict schema subset (such as Gemini's) accept them.
 
+### Gideon as the MCP server
+
+[Gideon](https://github.com/Shnrqpdr/gideon) can serve MCP in place of vault-core, with the same search and read features plus its schema tools (overview, lint). It reads the mirror and never writes to it, because the mirror is rebuilt from CouchDB and a write there would never reach your devices. To keep MCP writing, stay on vault-core with `MCP_WRITE=true`.
+
+1. In `.env`, set `MCP_UPSTREAM=gideon:8765` (Caddy). With Traefik, the `gideon` labels take priority by themselves.
+2. Start it: `docker compose --profile proxy --profile gideon up -d` (leave out `--profile proxy` without Caddy).
+
+It uses the same `MCP_TOKEN` and `MCP_PASSWORD`, so header-based clients keep working; OAuth clients sign in again once. vault-core's MCP stays up but the proxy no longer routes to it. `GIDEON_VERSION` pins the Gideon release. Gideon's schema lives in `.gideon/schema.yaml` inside the vault; LiveSync syncs it only with hidden-file sync on, and without it the schema tools report that the vault has none.
+
 ## Git backups
 
 vault-core commits the mirror every `BACKUP_INTERVAL_SECS` (10 minutes by default) when something changed. The local repository lives in vault-core's state volume, outside the mirror.
@@ -231,7 +240,7 @@ A failed push (network, credentials) keeps the commits local and is retried on t
 
 | Path | Goes to |
 |---|---|
-| `/mcp`, `/mcp/*`, `/oauth/*`, `/.well-known/oauth-*` | `vault-core:8081` (authenticated) |
+| `/mcp`, `/mcp/*`, `/oauth/*`, `/.well-known/oauth-*`, `/authorize`, `/token`, `/register`, `/revoke` | `vault-core:8081`, or `gideon:8765` with Gideon (authenticated) |
 | everything else | `couchdb:5984` |
 
 - **Caddy (`VAULT_PROXY=caddy`):** the bundled `Caddyfile` already does this and gets certificates automatically.

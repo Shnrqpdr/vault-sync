@@ -42,9 +42,9 @@ jobs:
         run: |
           cp .env.example .env
           docker compose config --quiet
-          docker compose --profile proxy config --quiet
+          docker compose --profile proxy --profile gideon config --quiet
           TRAEFIK_NETWORK=traefik TRAEFIK_ENTRYPOINT=websecure TRAEFIK_CERTRESOLVER=le \
-            docker compose -f docker-compose.yml -f docker-compose.traefik.yml config --quiet
+            docker compose -f docker-compose.yml -f docker-compose.traefik.yml --profile gideon config --quiet
       - name: Start CouchDB + init + vault-core and check mirror, backup, search and MCP
         run: |
           cp .env.example .env
