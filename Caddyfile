@@ -5,11 +5,11 @@
 }
 
 {$VAULT_DOMAIN} {
-	# vault-core's MCP and OAuth endpoints (port 8081, authenticated).
-	# Everything else goes to CouchDB.
-	@vault_core path /mcp /mcp/* /oauth/* /.well-known/oauth-*
-	handle @vault_core {
-		reverse_proxy vault-core:8081
+	# The MCP server's MCP and OAuth endpoints (authenticated): vault-core:8081,
+	# or gideon:8765 with MCP_UPSTREAM. Everything else goes to CouchDB.
+	@mcp path /mcp /mcp/* /oauth/* /.well-known/oauth-* /authorize /token /register /revoke
+	handle @mcp {
+		reverse_proxy {$MCP_UPSTREAM}
 	}
 	handle {
 		reverse_proxy couchdb:5984
