@@ -43,7 +43,7 @@ services:
     labels:
       - traefik.enable=true
       - traefik.docker.network=${TRAEFIK_NETWORK}
-      - traefik.http.routers.vault-gideon.rule=Host(`${VAULT_DOMAIN}`) && (Path(`/mcp`) || PathPrefix(`/oauth/`) || PathPrefix(`/.well-known/oauth-`) || Path(`/authorize`) || Path(`/token`) || Path(`/register`) || Path(`/revoke`))
+      - traefik.http.routers.vault-gideon.rule=Host(`${VAULT_DOMAIN}`) && (Path(`/mcp`) || PathPrefix(`/mcp/`) || PathPrefix(`/oauth/`) || PathPrefix(`/.well-known/oauth-`) || Path(`/authorize`) || Path(`/token`) || Path(`/register`) || Path(`/revoke`))
       - traefik.http.routers.vault-gideon.priority=200
       - traefik.http.routers.vault-gideon.entrypoints=${TRAEFIK_ENTRYPOINT}
       - traefik.http.routers.vault-gideon.tls.certresolver=${TRAEFIK_CERTRESOLVER}
